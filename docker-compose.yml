@@ -1,0 +1,10 @@
+# Z koreňa repozitára: docker compose up --build
+# API kľúč: currency_service/.env (pozri currency_service/.env.example)
+
+services:
+  currency-service:
+    build: ./currency_service
+    env_file:
+      - ./currency_service/.env
+    stdin_open: true
+    tty: true

@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Secrets and local overrides (tracked templates: **/.env.example)
+.env
+
+# Pytest
+.pytest_cache/
+
+# setuptools / pip install build output
+dist/
+build/
+*.egg-info/
+
+# OS noise
+.DS_Store
+Thumbs.db
