@@ -1,4 +1,4 @@
-# Exchange rate conversion WebSocket client — see README.
+# Exchange rate conversion WebSocket client — see README.md in the repository root.
 FROM python:3.11-slim
 
 WORKDIR /app

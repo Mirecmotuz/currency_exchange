@@ -36,21 +36,23 @@ You must strictly use the following technologies and libraries. Do not introduce
 You must strictly follow the directory structure below. Do not create massive single-file scripts. The architecture relies on clear separation of concerns: separating network I/O from business logic and data validation.
 
 ```text
-currency_service/
-├── app/
-│   ├── __init__.py
-│   ├── models.py       # Pydantic models for data validation
-│   ├── exchange.py     # HTTP client, caching, and concurrency locks
-│   ├── processor.py    # Business logic, Producer/Consumer queues
-│   ├── ws_client.py    # WebSocket connection, retries, and watchdog
-│   └── main.py         # Entrypoint, dependency wiring, graceful shutdown
-├── tests/
-│   ├── __init__.py
-│   └── test_processor.py
-├── .env.example
-├── Dockerfile
-├── requirements.txt
-└── README.md
+./
+├── README.md              # Run instructions, architecture (repository root)
+├── docker-compose.yml
+└── currency_service/
+    ├── app/
+    │   ├── __init__.py
+    │   ├── models.py       # Pydantic models for data validation
+    │   ├── exchange.py     # HTTP client, caching, and concurrency locks
+    │   ├── processor.py    # Business logic, Producer/Consumer queues
+    │   ├── ws_client.py    # WebSocket connection, retries, and watchdog
+    │   └── main.py         # Entrypoint, dependency wiring, graceful shutdown
+    ├── tests/
+    │   ├── __init__.py
+    │   └── test_processor.py
+    ├── .env.example
+    ├── Dockerfile
+    └── requirements.txt
 
 ## 4. Implementation Phases (Step-by-Step Instructions)
 
@@ -98,4 +100,4 @@ Wire the components together into a production-ready application.
    - Close the `aiohttp.ClientSession` cleanly.
    - Exit the process smoothly without massive traceback spam.
 3. **Tests (`tests/test_processor.py`):** Write robust `pytest` unit tests using `unittest.mock.AsyncMock`. Explicitly mock the `ExchangeRateProvider` and the Queues to test the worker logic without making actual network calls.
-4. **Documentation:** Write a `README.md` containing local setup instructions (via Docker and directly via Python) and a brief summary of the architectural decisions (e.g., why `asyncio.Queue` was chosen over RabbitMQ, how the Cache Stampede is prevented, and **how `payload.date` maps to the external API** per `TASK.md`). Add a `Dockerfile`.
+4. **Documentation:** Write a `README.md` at the **repository root** containing local setup instructions (via Docker and directly via Python) and a brief summary of the architectural decisions (e.g., why `asyncio.Queue` was chosen over RabbitMQ, how the Cache Stampede is prevented, and **how `payload.date` maps to the external API** per `TASK.md`). Add a `Dockerfile` under `currency_service/`.

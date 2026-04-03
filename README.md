@@ -1,6 +1,6 @@
 # Exchange Rate Conversion Service
 
-Long-running **WebSocket client** that connects to the upstream `currency-assignment` pipeline, converts stakes to **EUR** using [exchangerate.host](https://exchangerate.host), and returns success or error JSON for each request. All queuing and FX caching are **in-process** (`asyncio`, `cachetools`) — no Redis, database, or message broker.
+Long-running **WebSocket client** that connects to the upstream `currency-assignment` pipeline, converts stakes to **EUR** using [exchangerate.host](https://exchangerate.host), and returns success or error JSON for each request. Implementation code lives in **`currency_service/`**. All queuing and FX caching are **in-process** (`asyncio`, `cachetools`) — no Redis, database, or message broker.
 
 ---
 
@@ -16,7 +16,7 @@ Long-running **WebSocket client** that connects to the upstream `currency-assign
 
 ## Quick start (Docker Compose — recommended)
 
-The Compose file lives in the **repository root** (parent of `currency_service/`). It builds the image from `currency_service/Dockerfile` and injects secrets from `currency_service/.env`.
+`docker-compose.yml` is in **this directory** (repository root). It builds the image from `currency_service/Dockerfile` and injects secrets from `currency_service/.env`.
 
 1. Copy the template and add your key:
 
@@ -83,7 +83,7 @@ cp .env.example .env   # add EXCHANGE_API_ACCESS_KEY
 python -m app.main
 ```
 
-`app.main` loads `currency_service/.env` via `python-dotenv` before reading configuration. You can instead export variables in the shell (`EXCHANGE_API_ACCESS_KEY`, etc.).
+`app.main` loads **`currency_service/.env`** (via `python-dotenv`, path resolved from the package) before reading configuration. You can instead export variables in the shell (`EXCHANGE_API_ACCESS_KEY`, etc.).
 
 ---
 
@@ -96,7 +96,7 @@ python -m app.main
 | `CURRENCY_ASSIGNMENT_WS_URI` | No | `wss://currency-assignment.ematiq.com` | Upstream WebSocket URL. |
 | `LOG_LEVEL` | No | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`. |
 
-See `.env.example` for a copy-paste template.
+See **`currency_service/.env.example`** for a copy-paste template.
 
 ---
 
@@ -152,7 +152,7 @@ Unit tests mock the FX provider and queues. `tests/test_ws_integration.py` exerc
 
 ## Security
 
-- Keep **`currency_service/.env` out of git** (listed in `.gitignore`).
+- Keep **`currency_service/.env` out of git** (root `.gitignore` ignores `.env` anywhere in the tree).
 - **Never** commit API keys or embed them in the Docker image.
 - In orchestrators (Kubernetes, etc.), use secrets for `EXCHANGE_API_ACCESS_KEY`.
 
@@ -162,19 +162,19 @@ Unit tests mock the FX provider and queues. `tests/test_ws_integration.py` exerc
 
 The **`TASK.md`** introduction speaks of “real time” exchange conversion; we treat the **normative** requirement as using the rate **valid at** the instant in each request’s `payload.date`. Because exchangerate.host provides **one historical fixing per UTC calendar day**, we implement that as the rate for the **UTC calendar day containing that instant** (see **How `payload.date` maps to the FX API** below).
 
-Behaviour is aligned with **`TASK.md`** in the repository root (WebSocket client only, heartbeats, EUR conversion, error replies, 2 h FX caching). Do not publish the solution on public GitHub per assignment instructions.
+Behaviour is aligned with **`TASK.md`** in this repository (WebSocket client only, heartbeats, EUR conversion, error replies, 2 h FX caching). Do not publish the solution on public GitHub per assignment instructions.
 
 ---
 
 ## Architecture summary
 
-| Module | Role |
-|--------|------|
-| `app/models.py` | Pydantic v2 messages, discriminator on `type`, `Decimal` stakes (5 dp on output). |
-| `app/exchange.py` | `ExchangeRateProvider`: exchangerate.host `/convert`, `TTLCache`, per-key `asyncio.Lock`. |
-| `app/processor.py` | Queue-based workers; `process_conversion_request`. |
-| `app/ws_client.py` | WS client: backoff, receiver/sender, heartbeat, watchdog. |
-| `app/main.py` | Wiring, `ClientSession`, graceful shutdown on SIGINT/SIGTERM. |
+| Path | Role |
+|------|------|
+| `currency_service/app/models.py` | Pydantic v2 messages, discriminator on `type`, `Decimal` stakes (5 dp on output). |
+| `currency_service/app/exchange.py` | `ExchangeRateProvider`: exchangerate.host `/convert`, `TTLCache`, per-key `asyncio.Lock`. |
+| `currency_service/app/processor.py` | Queue-based workers; `process_conversion_request`. |
+| `currency_service/app/ws_client.py` | WS client: backoff, receiver/sender, heartbeat, watchdog. |
+| `currency_service/app/main.py` | Wiring, `ClientSession`, graceful shutdown on SIGINT/SIGTERM. |
 
 Transient FX failures (network, timeout, 5xx, 429) are retried with bounded backoff. Non-retryable HTTP 4xx (except 429) fail fast.
 
